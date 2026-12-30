@@ -5,7 +5,9 @@ A project progress page for construction projects, in Mongolian. It shows deadli
 - **Working version:** https://claude.ai/artifact/QZrVD2msM4P5NLnXQzPwcM (you need access to it)
 - **This site:** https://aminkhuslena-source.github.io/timellineProjectWeb/
 
-The GitHub Pages site shows the design only. Projects, tasks, people and files are saved in the claude.ai version, so nothing loads or saves here.
+The GitHub Pages site opens empty, with a button to the working version. Projects, tasks, people and files are saved on claude.ai, so nothing loads or saves here.
+
+Every push to `main` deploys the site again.
 
 ## What it does
 
