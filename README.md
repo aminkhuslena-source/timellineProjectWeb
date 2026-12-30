@@ -1,13 +1,8 @@
 # Төслийн явц
 
-A project progress page for construction projects, in Mongolian. It shows deadlines on one timeline, and who is responsible for each task and why it is stuck.
+A project progress website for construction projects, in Mongolian. It shows deadlines on one timeline, and who is responsible for each task and why it is stuck.
 
-- **Working version:** https://claude.ai/artifact/QZrVD2msM4P5NLnXQzPwcM (you need access to it)
-- **This site:** https://aminkhuslena-source.github.io/timellineProjectWeb/
-
-The GitHub Pages site opens empty, with a button to the working version. Projects, tasks, people and files are saved on claude.ai, so nothing loads or saves here.
-
-Every push to `main` deploys the site again.
+**Open it:** https://aminkhuslena-source.github.io/timellineProjectWeb/
 
 ## What it does
 
@@ -19,8 +14,18 @@ Every push to `main` deploys the site again.
 
 Red means late, yellow means 7 days or less left or no progress for 7 days, green means on time.
 
+## Where the data is
+
+Everything you add is saved in your own browser. It is not sent anywhere, and other people and other devices do not see it. Clearing the browser's site data deletes it.
+
+The first visit shows a made-up sample project. To move data to another browser, use **Цэс → Өгөгдөл татах** (download), then **Өгөгдөл оруулах** (import) there. Import replaces what is in that browser. Attached files are not included.
+
 ## Code
 
-Everything is in `index.html`: one file, no build step. It uses the `db`, `assets` and `downloads` features that claude.ai gives to pages.
+- `index.html`: the whole page, no build step
+- `local.js`: saves data in the browser (localStorage, and IndexedDB for files)
+- Every push to `main` deploys the site
+
+To run it locally: `python -m http.server`, then open http://localhost:8000.
 
 Do not commit project data, contracts, salaries, ID numbers or client secrets. This repository is public.
