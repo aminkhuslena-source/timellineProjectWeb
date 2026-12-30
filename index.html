@@ -659,7 +659,7 @@ hot?.ready?.(d=>{if(d?.view){back=d;restore()}});function restore(){if(!back||!l
 const fresh=()=>{if(!busy()||['add','join'].includes(view.t))draw();else sync();settle();restore()};
 (async()=>{const slow=setTimeout(()=>{trouble='Төслийн жагсаалт удаан ачаалж байна. Түр хүлээнэ үү…';if(!loaded)draw();else say('Энэ жагсаалт хуучирсан байж магадгүй.')},10000),fail=t=>{clearTimeout(slow);trouble=t;if(raw.length)say(t);else draw()};
  try{db=await window.claude?.use?.('db')}catch{}
- if(!db)return fail('Төслийн жагсаалтыг энд нээх боломжгүй. Claude-д нэвтэрсэн үедээ энэ хуудсыг нээнэ үү.');
+ if(!db)return fail('Төслийн жагсаалтыг энд нээх боломжгүй. Claude-д нэвтэрсэн үедээ энэ хуудсыг нээнэ үү.'+(location.hostname.endsWith('.github.io')?'<a class="btn main" href="https://claude.ai/artifact/QZrVD2msM4P5NLnXQzPwcM">Claude дээр нээх</a>':''));
  Doc.go(page==='page'?decodeURIComponent(location.hash.slice(6)):null);
  const part=()=>say('Хүмүүс, дэд ажлын холболт тасарлаа. Хуудсыг дахин ачаална уу.');
  db.collection('people').onSnapshot(s=>{if(s.empty&&s.metadata.fromCache)return;team=true;people=s.docs.map(d=>{const x=d.data();return{id:d.id,name:String(x.name||'Нэргүй'),title:String(x.title||''),manager:!!x.manager,sample:!!x.sample}}).sort(az);fresh()},part);
