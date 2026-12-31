@@ -3,13 +3,18 @@
 if (!window.claude && window.TIMELINE_CLOUD) {
   const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js', SRI = 'sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p';
   const gate = document.createElement('div'); gate.id = 'gate'; gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-label', 'Нэвтрэх');
-  gate.innerHTML = '<div><h2>Төслийн явц</h2><p id="gsay" role="status">Ачаалж байна…</p><div id="gin" hidden></div></div>';
+  gate.innerHTML = '<div><h2>Төслийн явц</h2><p id="gsay" role="status">Ачаалж байна…</p><button type="button" class="btn main" id="gin" hidden>Google-ээр нэвтрэх</button></div>';
   const css = document.createElement('style');
-  css.textContent = '#gate{position:fixed;inset:0;z-index:99;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--ink);text-align:center}#gate h2{margin:0 0 8px;font-size:24px;font-weight:600}#gate p{margin:0 0 20px;color:var(--soft);max-width:36ch;overflow-wrap:anywhere}#gate>div{display:grid;justify-items:center}#gin{min-height:44px;color-scheme:light}#gate[hidden],#gate [hidden]{display:none}';
+  css.textContent = '#gate{position:fixed;inset:0;z-index:99;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--ink);text-align:center}#gate h2{margin:0 0 8px;font-size:24px;font-weight:600}#gate p{margin:0 0 20px;color:var(--soft);max-width:36ch;overflow-wrap:anywhere}#gate>div{display:grid;justify-items:center}#gin{min-height:44px}#gate[hidden],#gate [hidden]{display:none}';
   document.head.append(css); document.body.append(gate);
+  // Nothing behind the sign-in screen can be reached until it is gone
+  const behind = document.querySelector('.body'); behind.inert = true;
   const g = s => gate.querySelector(s), tell = (t, ask) => { g('#gsay').textContent = t; g('#gin').hidden = !ask; };
   const slowNet = 'Холбогдсонгүй. Интернэтээ шалгаад хуудсыг дахин ачаална уу.';
-  const script = (src, integrity) => new Promise((yes, no) => { const s = document.createElement('script'); s.src = src; if (integrity) { s.integrity = integrity; s.crossOrigin = 'anonymous'; } s.onload = yes; s.onerror = no; document.head.append(s); });
+  const script = (src, integrity) => new Promise((yes, no) => { const s = document.createElement('script'); s.src = src; s.integrity = integrity; s.crossOrigin = 'anonymous'; s.onload = yes; s.onerror = no; document.head.append(s); });
+  // Coming back from Google: take its answer out of the address at once
+  const back = /^#.*\b(id_token|error)=/.test(location.hash) ? new URLSearchParams(location.hash.slice(1)) : null;
+  if (back) history.replaceState(null, '', location.pathname);
 
   const start = (async () => {
     await script(LIB, SRI);
@@ -23,24 +28,31 @@ if (!window.claude && window.TIMELINE_CLOUD) {
       return r.data;
     };
 
-    // Google's own button: it hands back a signed note of who the person is, and Supabase checks it. No secret is involved.
-    const signIn = async text => {
-      await script('https://accounts.google.com/gsi/client');
-      const nonce = crypto.randomUUID() + crypto.randomUUID(), hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce)))].map(x => x.toString(16).padStart(2, '0')).join('');
-      window.google.accounts.id.initialize({
-        client_id: window.TIMELINE_CLOUD.google, nonce: hash, auto_select: false, callback: async r => {
-          tell('Нэвтэрч байна…');
-          const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token: r.credential, nonce }).catch(error => ({ error }));
-          if (error) { console.warn('Sign-in:', error.message); return tell('Нэвтэрч чадсангүй. Дахин оролдоно уу.', true); }
-          location.reload();
-        }
-      });
+    // Goes to Google and back in the same window. Google returns a signed note of who the person is, and Supabase checks it. No secret is involved.
+    const signIn = text => {
       tell(text, true);
-      window.google.accounts.id.renderButton(g('#gin'), { theme: 'filled_blue', size: 'large', text: 'signin_with', locale: 'mn', width: 260 });
-      return new Promise(() => { }); // the page reloads once signed in
+      g('#gin').onclick = async () => {
+        g('#gin').disabled = true;
+        const nonce = crypto.randomUUID() + crypto.randomUUID(), state = crypto.randomUUID(), hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce)))].map(x => x.toString(16).padStart(2, '0')).join('');
+        sessionStorage.setItem('timeline-signin', JSON.stringify({ nonce, state }));
+        location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: window.TIMELINE_CLOUD.google, redirect_uri: location.origin + location.pathname.replace(/index\.html$/, ''), response_type: 'id_token', scope: 'openid email profile', nonce: hash, state, prompt: 'select_account' });
+      };
+      addEventListener('pageshow', () => { g('#gin').disabled = false; });
+      return new Promise(() => { }); // the page loads again after signing in
     };
+    let failed = false;
+    if (back) {
+      const sent = JSON.parse(sessionStorage.getItem('timeline-signin') || 'null'); sessionStorage.removeItem('timeline-signin');
+      failed = true;
+      // The answer counts only if this window asked for it
+      if (back.get('id_token') && sent && back.get('state') === sent.state) {
+        tell('Нэвтэрч байна…');
+        const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token: back.get('id_token'), nonce: sent.nonce }).catch(error => ({ error }));
+        failed = !!error; if (error) console.warn('Sign-in:', error.message);
+      } else console.warn('Sign-in:', back.get('error') || 'unexpected answer');
+    }
     const { data: { session } } = await sb.auth.getSession();
-    if (!session) await signIn('Ажлын Google хаягаараа нэвтэрнэ үү.');
+    if (!session) await signIn(failed ? 'Нэвтэрч чадсангүй. Дахин оролдоно уу.' : 'Ажлын Google хаягаараа нэвтэрнэ үү.');
     const email = session.user.email;
 
     // Everything is held here and kept current by live updates
@@ -119,7 +131,7 @@ if (!window.claude && window.TIMELINE_CLOUD) {
     });
     const showIn = () => { menu.input.hidden = snap('projects').docs.length > 0; }; subs.add(showIn); showIn();
     const out = document.createElement('button'); out.type = 'button'; out.id = 'bye'; out.textContent = 'Гарах'; out.onclick = () => sb.auth.signOut({ scope: 'local' }).then(() => location.reload()); menu.box.insertBefore(out, menu.box.querySelector('#ownsay'));
-    gate.hidden = true;
+    gate.hidden = true; behind.inert = false;
     return { db, assets, downloads: { save: window.timelineSave } };
   })();
   start.catch(() => tell(slowNet));

@@ -25,7 +25,7 @@ With `config.js` set to `null`, the page needs no sign-in, shows a sample projec
 On when `config.js` is filled in, as it is here. To set it up for another project:
 
 1. Create a Supabase project and run `supabase.sql` in its SQL Editor, with your company's domain filled in.
-2. In Google Cloud, create a Web application client and add the site's origin under Authorized JavaScript origins. In Supabase, turn on Google under Authentication and enter that client ID. No client secret is needed.
+2. In Google Cloud, create a Web application client and add the site's full address under Authorized redirect URIs. In Supabase, turn on Google under Authentication and enter that client ID. No client secret is needed.
 3. Put the project URL, the publishable key and the client ID in `config.js`. Never put a secret or service_role key there.
 
 People then sign in with their work Google account, and everyone sees the same projects, tasks, notes and files.
