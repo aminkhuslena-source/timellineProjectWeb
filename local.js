@@ -1,8 +1,7 @@
 // Storage for the page when it runs outside claude.ai: everything stays in this browser.
 // Rows live in localStorage, uploaded files in IndexedDB. Same calls as claude.ai's db, assets and downloads.
-if (!window.claude) {
+if (!window.claude && !window.TIMELINE_CLOUD) {
   const KEY = 'timeline-data', clone = x => JSON.parse(JSON.stringify(x));
-  const COLS = /^(projects|tasks|people|files|projects\/[^/]+\/blocks)\/[^/]+$/;
   const iso = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
   // A made-up project, so the first visit has something to look at
@@ -66,32 +65,10 @@ if (!window.claude) {
     upload: async (f, o) => { const id = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''), b = new Blob([f], { type: o?.type || f.type }); await files('readwrite', s => s.put(b, id)); urls.set(id, URL.createObjectURL(b)); return { id, url: urls.get(id), sizeBytes: b.size, contentType: b.type }; },
     delete: async id => { await files('readwrite', s => s.delete(id)); if (urls.has(id)) URL.revokeObjectURL(urls.get(id)); urls.delete(id); return { deleted: true }; }
   };
-  const save = async ({ filename, data }) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data])); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return { status: 'saved' }; };
+  window.claude = { use: async n => n === 'db' ? (await ready, db) : n === 'assets' ? (await ready ? assets : null) : n === 'downloads' ? { save: window.timelineSave } : null };
 
-  window.claude = { use: async n => n === 'db' ? (await ready, db) : n === 'assets' ? (await ready ? assets : null) : n === 'downloads' ? { save } : null };
-
-  // Menu: take the data out, or bring a file in
-  const nav = document.querySelector('#menu nav'), box = document.createElement('div');
-  box.className = 'own';
-  box.innerHTML = '<button type="button" id="in">Өгөгдөл оруулах</button><button type="button" id="out">Өгөгдөл татах</button><p id="ownsay" role="status">Өгөгдөл зөвхөн энэ браузерт хадгалагдана.</p>';
-  box.onclick = e => e.stopPropagation(); // the menu closes on any click that reaches the page
-  nav.append(box);
-  const css = document.createElement('style');
-  css.textContent = '.own{margin-top:4px;padding-top:4px;border-top:1px solid var(--line)}.own button{display:flex;align-items:center;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:5px;background:none;color:inherit;font:inherit;font-size:15px;text-align:left;cursor:pointer}.own button:hover{background:var(--tint)}.own p{margin:0;padding:4px 12px 8px;font-size:13px;line-height:1.4;color:var(--soft)}.own p.bad{color:var(--redtext)}';
-  document.head.append(css);
-  const note = (t, bad) => { const o = box.querySelector('#ownsay'); o.textContent = t; o.className = bad ? 'bad' : ''; };
-  const input = box.querySelector('#in'), idle = 'Өгөгдөл оруулах';
-  let next = null;
-  input.onclick = () => {
-    if (next) { try { store(next); note('Өгөгдлийг орууллаа.'); } catch { note('Браузерын сан дүүрсэн байна.', 1); } next = null; input.textContent = idle; return; }
-    const f = document.createElement('input'); f.type = 'file'; f.accept = '.json'; f.onchange = async () => {
-      try {
-        const x = JSON.parse(await f.files[0].text()), rows = x?.rows;
-        if (x?.app !== 'timeline' || !rows || typeof rows !== 'object' || !Object.entries(rows).every(([k, v]) => COLS.test(k) && v && typeof v === 'object' && !Array.isArray(v))) throw 0;
-        next = rows; input.textContent = 'Тийм, солих'; note('Энэ браузер дахь одоогийн өгөгдөл бүгд солигдоно.');
-      } catch { note('Энэ файл тохирохгүй байна.', 1); }
-    }; f.click();
-  };
-  // Files stay in the browser, so their rows are left out of the copy
-  box.querySelector('#out').onclick = () => { save({ filename: `timeline-${iso(0)}.json`, data: JSON.stringify({ app: 'timeline', rows: Object.fromEntries(Object.entries(D).filter(([k]) => !k.startsWith('files/'))) }) }); note('Татлаа. Хавсаргасан файлууд ороогүй.'); };
+  window.timelineMenu({
+    about: 'Өгөгдөл зөвхөн энэ браузерт хадгалагдана.', warn: 'Энэ браузер дахь одоогийн өгөгдөл бүгд солигдоно.',
+    rows: async () => Object.fromEntries(Object.entries(D).filter(([k]) => !k.startsWith('files/'))), load: async r => store(r)
+  });
 }

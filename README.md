@@ -16,14 +16,27 @@ Red means late, yellow means 7 days or less left or no progress for 7 days, gree
 
 ## Where the data is
 
-Everything you add is saved in your own browser. It is not sent anywhere, and other people and other devices do not see it. Clearing the browser's site data deletes it.
+In a Supabase database that only signed-in company accounts can open. **Цэс → Өгөгдөл татах** downloads a copy, without attached files.
 
-The first visit shows a made-up sample project. To move data to another browser, use **Цэс → Өгөгдөл татах** (download), then **Өгөгдөл оруулах** (import) there. Import replaces what is in that browser. Attached files are not included.
+With `config.js` set to `null`, the page needs no sign-in, shows a sample project, and keeps everything in each person's own browser.
+
+## Sharing data between people
+
+On when `config.js` is filled in, as it is here. To set it up for another project:
+
+1. Create a Supabase project and run `supabase.sql` in its SQL Editor, with your company's domain filled in.
+2. In Google Cloud, create a Web application client and add the site's origin under Authorized JavaScript origins. In Supabase, turn on Google under Authentication and enter that client ID. No client secret is needed.
+3. Put the project URL, the publishable key and the client ID in `config.js`. Never put a secret or service_role key there.
+
+People then sign in with their work Google account, and everyone sees the same projects, tasks, notes and files.
 
 ## Code
 
 - `index.html`: the whole page, no build step
 - `local.js`: saves data in the browser (localStorage, and IndexedDB for files)
+- `cloud.js`: saves data in Supabase instead, when `config.js` is filled in
+- `menu.js`: import and download
+- `supabase.sql`: the database and who may use it
 - Every push to `main` deploys the site
 
 To run it locally: `python -m http.server`, then open http://localhost:8000.

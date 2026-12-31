@@ -230,7 +230,10 @@ dialog,#pop,.menu nav{border-color:var(--rim);box-shadow:0 16px 48px light-dark(
 <div id="pick" role="listbox" aria-label="Мөрийн төрөл" hidden></div>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <div id="say" role="status" popover="manual"></div>
+<script src="config.js"></script>
+<script src="menu.js"></script>
 <script src="local.js"></script>
+<script src="cloud.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
@@ -400,7 +403,7 @@ async function addFiles(l){if(!assets||view?.t!=='card'||view.task==='new'||!l.l
   settle()}
  const p=list.find(p=>p.id===o.p);if(done.length&&p)save(p,{},'Файл нэмсэн: '+(done.length>1?done.length+' файл':done[0])).then(()=>settle())}
 async function dropFile(f){try{await assets.delete(f.id)}catch(e){return say(upErr(e))}if(await write(()=>db.doc('files/'+f.id).delete())){files=files.filter(x=>x.id!==f.id);const p=list.find(p=>p.id===f.p);if(p)save(p,{},'Файл устгасан: '+f.name)}settle()}
-async function saveFile(f){if(!saver)return say('Энд файл татах боломжгүй. Хуудсыг claude.ai дээр нээнэ үү.');try{const r=await fetch(blobOf(f.id));if(!r.ok)return say(r.status===404?'Файл олдсонгүй.':'Файл нээгдсэнгүй. Дахин оролдоно уу.');await saver.save({filename:f.name,data:await r.blob()})}catch(e){if(e?.code!=='declined')say('Файл татагдсангүй. Дахин оролдоно уу.')}}
+async function saveFile(f){if(!saver)return say('Энд файл татах боломжгүй. Хуудсыг claude.ai дээр нээнэ үү.');try{const r=await fetch(window.localFileReady?await window.localFileReady(f.id):blobOf(f.id));if(!r.ok)return say(r.status===404?'Файл олдсонгүй.':'Файл нээгдсэнгүй. Дахин оролдоно уу.');await saver.save({filename:f.name,data:await r.blob()})}catch(e){if(e?.code!=='declined')say('Файл татагдсангүй. Дахин оролдоно уу.')}}
 let picker;const pickFiles=()=>{picker=document.createElement('input');picker.type='file';picker.multiple=true;picker.accept=Object.keys(FT).map(e=>'.'+e).join();picker.onchange=()=>addFiles(picker.files);picker.click()};
 $('dlg').addEventListener('click',e=>{const b=e.target.closest('[data-file],[data-frm],[data-fno],[data-fadd],[data-fsave]');if(!b)return;const d=b.dataset,f=files.find(f=>f.id===(d.file||d.frm||d.fsave));
  if('fadd'in d)return pickFiles();if(d.fno){ups=ups.filter(u=>u.k!==d.fno);return redraw()}if(!f)return;
@@ -440,7 +443,7 @@ const typing=()=>editing()||[...$('dlg').querySelectorAll('input:not([type=check
 
 // Saving: only the changed parts of one project are sent
 let sayT;const say=t=>{const o=$('say');clearTimeout(sayT);if(o.matches(':popover-open'))o.hidePopover();o.showPopover();o.textContent=t;sayT=setTimeout(()=>o.hidePopover(),7000)};
-const why=e=>e?.code==='invalid_argument'?'Хадгалагдсангүй. Танд зөвхөн харах эрх байна. Өөрчлөхийн тулд Contributor эрх хэрэгтэй.':e?.code==='quota_exceeded'?'Хадгалагдсангүй. Төслийн жагсаалт дүүрсэн байна.':'Хадгалагдсангүй. Интернэт холболтоо шалгаад дахин оролдоно уу.';
+const why=e=>e?.code==='invalid_argument'?'Хадгалагдсангүй. Танд өөрчлөх эрх алга.':e?.code==='quota_exceeded'?'Хадгалагдсангүй. Төслийн жагсаалт дүүрсэн байна.':'Хадгалагдсангүй. Интернэт холболтоо шалгаад дахин оролдоно уу.';
 const write=fn=>{if(!db){say('Хадгалагдсангүй. Төслийн жагсаалттай холбогдоогүй байна.');return Promise.resolve(false)}const r=q.then(fn).then(()=>true,e=>{say(why(e));return false});q=r;return r};
 const line=t=>({[Date.now().toString(36)+Math.random().toString(36).slice(2,5)]:{d:now(),t}});
 function save(p,patch,text){const src=raw.find(r=>r.id===p.id);let body=text?merge(patch,{log:line(text)}):patch;
