@@ -90,9 +90,11 @@ if (!window.claude && window.TIMELINE_CLOUD) {
     const clone = x => JSON.parse(JSON.stringify(x));
     const doc = path => ({
       set: async b => { apply((await ask(sb.from('docs').upsert({ path, data: clone(b) }).select('path,data,v')))[0]); },
-      update: async b => { const r = await ask(sb.rpc('merge_doc', { p: path, patch: clone(b) })); if (!r.length) throw { code: 'not_found' }; apply(r[0]); },
+      update: async b => { const r = await ask(window.timelineSheet && /^projects\/[^/]+$/.test(path) ? sb.rpc('add_log', { p: path, entry: clone(b.log || {}) }) : sb.rpc('merge_doc', { p: path, patch: clone(b) })); if (!r.length) throw { code: 'not_found' }; apply(r[0]); },
       delete: async () => { await ask(sb.from('docs').delete().eq('path', path)); apply({ gone: path }); }
     });
+    // Set by the database once a Google Sheet is connected
+    Object.defineProperty(window, 'timelineSheet', { configurable: true, get: () => { const u = D.get('settings/sheet')?.data.url || ''; return /^https:\/\/docs\.google\.com\/spreadsheets\//.test(u) ? u : ''; } });
     const snap = c => { const docs = [...D.keys()].filter(k => k.startsWith(c + '/') && !k.slice(c.length + 1).includes('/')).sort().map(k => ({ id: k.slice(c.length + 1), data: () => clone(D.get(k).data) })); return { docs, empty: !docs.length, metadata: { fromCache: false } }; };
     const db = {
       doc,
@@ -125,7 +127,7 @@ if (!window.claude && window.TIMELINE_CLOUD) {
 
     const menu = window.timelineMenu({
       about: email, warn: 'Нэвтэрсэн бүх хүнд харагдана.',
-      rows: async () => { await load(); return Object.fromEntries([...D].filter(([k]) => !k.startsWith('files/')).map(([k, r]) => [k, r.data])); },
+      rows: async () => { await load(); return Object.fromEntries([...D].filter(([k]) => !/^(files|settings)\//.test(k)).map(([k, r]) => [k, r.data])); },
       // Only into an empty list, so nobody's work is overwritten
       load: async rows => { await load(); if (snap('projects').docs.length) throw {}; await ask(sb.from('docs').upsert(Object.entries(rows).map(([path, data]) => ({ path, data }))), 60000); await load(); }
     });

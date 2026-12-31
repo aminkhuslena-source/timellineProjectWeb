@@ -30,6 +30,10 @@ On when `config.js` is filled in, as it is here. To set it up for another projec
 
 People then sign in with their work Google account, and everyone sees the same projects, tasks, notes and files.
 
+## Editing in a Google Sheet
+
+Optional. Run `supabase-sheet.sql`, then let a Google Apps Script send a Sheet to the `sync_sheet` function. From the first send, projects, tasks and people come from the Sheet and this page only shows them. Notes and files are still added here.
+
 ## Code
 
 - `index.html`: the whole page, no build step
@@ -37,6 +41,7 @@ People then sign in with their work Google account, and everyone sees the same p
 - `cloud.js`: saves data in Supabase instead, when `config.js` is filled in
 - `menu.js`: import and download
 - `supabase.sql`: the database and who may use it
+- `supabase-sheet.sql`: optional, takes tasks from a Google Sheet
 - Every push to `main` deploys the site
 
 To run it locally: `python -m http.server`, then open http://localhost:8000.
