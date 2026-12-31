@@ -32,7 +32,7 @@ People then sign in with their work Google account, and everyone sees the same p
 
 ## Editing in a Google Sheet
 
-Optional. Run `supabase-sheet.sql`, then let a Google Apps Script send a Sheet to the `sync_sheet` function. From the first send, projects, tasks and people come from the Sheet and this page only shows them. Notes and files are still added here.
+Optional. Run `supabase-sheet.sql`, then let the Google Apps Script in `sheet-script` send a Sheet to the `sync_sheet` function. It needs no secret: add the client ID that its `clientId` function prints to Google in Supabase. From the first send, projects, tasks and people come from the Sheet and this page only shows them. Notes and files are still added here.
 
 ## Code
 
